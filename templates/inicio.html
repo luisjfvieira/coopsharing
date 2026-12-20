@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="hero">
+  <h1>Aluga o que precisas a outras pessoas da cooperativa</h1>
+  <p>Cada cooperante pode disponibilizar os seus bens. Em cada aluguer, a maior parte vai para quem empresta e uma parte fica para a cooperativa.</p>
+  <form class="pesquisa" method="get">
+    <input name="q" value="{{ q }}" placeholder="O que procuras? (ex.: berbequim, bicicleta de carga)">
+    <select name="categoria">
+      <option value="">Todas as categorias</option>
+      {% for c in categorias %}<option {% if c.nome == cat %}selected{% endif %}>{{ c.nome }}</option>{% endfor %}
+    </select>
+    <button class="botao">Procurar</button>
+  </form>
+</section>
+
+{% if bens %}
+<div class="grelha">
+  {% for b in bens %}
+  <a class="cartao" href="{{ url_for('ver_bem', bem_id=b.id) }}">
+    {% if b.foto_url %}<img src="{{ b.foto_url }}" alt="" loading="lazy">{% else %}<div class="sem-foto">{{ b.titulo[:1] }}</div>{% endif %}
+    <div class="cartao-corpo">
+      <span class="etiqueta">{{ b.categoria }}</span>
+      <h3>{{ b.titulo }}</h3>
+      <p class="preco">{{ b.preco_dia_cents | euros }} <small>/ dia</small></p>
+      <p class="meta">{{ b.proprietario }}{% if b.localizacao %} · {{ b.localizacao }}{% endif %}</p>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="vazio">Ainda não há bens{% if q or cat %} com esses critérios{% endif %}.</p>
+{% endif %}
+{% endblock %}

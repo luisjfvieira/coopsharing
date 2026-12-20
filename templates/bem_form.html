@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1>{% if bem %}Editar bem{% else %}Disponibilizar um bem{% endif %}</h1>
+<form class="caixa estreita" method="post" id="form-bem">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Título <input name="titulo" required value="{{ request.form.titulo or (bem.titulo if bem else '') }}"></label>
+  <label>Categoria
+    <select name="categoria" id="categoria" required>
+      {% set atual = request.form.categoria or (bem.categoria if bem else '') %}
+      {% for c in categorias %}
+        <option value="{{ c.nome }}" data-min="{{ c.taxa_min_bp / 100 }}" {% if c.nome == atual %}selected{% endif %}>{{ c.nome }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Descrição <textarea name="descricao" rows="4">{{ request.form.descricao or (bem.descricao if bem else '') }}</textarea></label>
+  <div class="linha">
+    <label>Preço por dia (€) <input name="preco_dia" inputmode="decimal" required placeholder="12,50"
+      value="{{ request.form.preco_dia or ('%.2f' % (bem.preco_dia_cents / 100) if bem else '') }}"></label>
+    <label>Localização <input name="localizacao" placeholder="ex.: Arroios" value="{{ request.form.localizacao or (bem.localizacao if bem else '') }}"></label>
+  </div>
+  <label>Link para uma foto <input name="foto_url" type="url" placeholder="https://…" value="{{ request.form.foto_url or (bem.foto_url if bem else '') }}"></label>
+
+  <fieldset class="reparticao">
+    <legend>Parte para a cooperativa</legend>
+    <label>Percentagem de cada aluguer que vai para a cooperativa
+      <input name="taxa_pct" id="taxa_pct" type="number" step="0.5" max="100" inputmode="decimal"
+        value="{{ request.form.taxa_pct or ('%g' % (bem.taxa_bp / 100) if bem else '') }}">
+    </label>
+    <p class="meta" id="taxa-ajuda"></p>
+  </fieldset>
+
+  <button class="botao">{% if bem %}Guardar{% else %}Publicar{% endif %}</button>
+</form>
+
+{% if bem %}
+<form method="post" class="estreita">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="alternar_ativo" value="1">
+  <button class="botao secundario">{% if bem.ativo %}Pausar anúncio{% else %}Reativar anúncio{% endif %}</button>
+</form>
+{% endif %}
+
+<script>
+  (function () {
+    const sel = document.getElementById('categoria');
+    const inp = document.getElementById('taxa_pct');
+    const ajuda = document.getElementById('taxa-ajuda');
+    function atualizar() {
+      const min = parseFloat(sel.selectedOptions[0].dataset.min);
+      inp.min = min;
+      if (inp.value === '' || parseFloat(inp.value) < min) inp.value = min;
+      ajuda.textContent = `Mínimo nesta categoria: ${min}%. Podes dar mais à cooperativa, até 100%. ` +
+        `Ficas com ${100 - parseFloat(inp.value || min)}% de cada aluguer.`;
+    }
+    sel.addEventListener('change', atualizar);
+    inp.addEventListener('input', atualizar);
+    atualizar();
+  })();
+</script>
+{% endblock %}

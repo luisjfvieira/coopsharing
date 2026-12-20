@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1>Administração</h1>
+
+<div class="kpis">
+  <div><span>Saldo da cooperativa</span><strong>{{ saldo_coop | euros }}</strong></div>
+  {% for r in resumo %}<div><span>{{ ESTADOS[r.estado] }}</span><strong>{{ r.n }}</strong><small>{{ r.total | euros }}</small></div>{% endfor %}
+</div>
+
+<h2>Taxa mínima para a cooperativa, por categoria</h2>
+<p class="meta">Quem disponibiliza um bem não pode escolher menos do que este mínimo, mas pode dar mais, até 100%. Se subires um mínimo, os pedidos novos já usam o valor novo; os pedidos já feitos mantêm a taxa com que foram feitos.</p>
+<form class="caixa" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="tabela"><table>
+    <tr><th>Categoria</th><th>Mínimo (%)</th></tr>
+    {% for c in categorias %}
+    <tr><td>{{ c.nome }}</td>
+      <td><input class="curto" name="min_{{ c.nome }}" type="number" step="0.5" min="0" max="100" value="{{ '%g' % (c.taxa_min_bp / 100) }}"></td></tr>
+    {% endfor %}
+    <tr><td><input name="nova_categoria" placeholder="Nova categoria (opcional)"></td>
+      <td><input class="curto" name="nova_taxa" type="number" step="0.5" min="0" max="100" placeholder="%"></td></tr>
+  </table></div>
+  <button class="botao">Guardar taxas</button>
+</form>
+
+<h2>Saldos dos membros</h2>
+<div class="tabela"><table>
+  <tr><th>Membro</th><th>N.º cooperante</th><th class="num">Saldo</th></tr>
+  {% for s in saldos %}<tr><td>{{ s.nome }}</td><td>{{ s.numero_cooperante or '—' }}</td><td class="num {{ 'negativo' if s.saldo < 0 else '' }}">{{ s.saldo | euros }}</td></tr>{% endfor %}
+</table></div>
+
+<h2>Movimentos da cooperativa</h2>
+{% if mov_coop %}
+<div class="tabela"><table>
+  <tr><th>Data</th><th>Descrição</th><th class="num">Valor</th></tr>
+  {% for m in mov_coop %}<tr><td>{{ m.criado_em[:10] }}</td><td>{{ m.descricao }}</td><td class="num positivo">{{ m.valor_cents | euros }}</td></tr>{% endfor %}
+</table></div>
+{% else %}<p class="vazio">Ainda sem movimentos.</p>{% endif %}
+{% endblock %}

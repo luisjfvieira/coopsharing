@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1>Criar conta de cooperante</h1>
+<form class="caixa estreita" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Nome <input name="nome" required value="{{ request.form.nome }}"></label>
+  <label>Email <input name="email" type="email" required value="{{ request.form.email }}"></label>
+  <label>N.º de cooperante <input name="numero_cooperante" placeholder="Opcional" value="{{ request.form.numero_cooperante }}"></label>
+  <label>Palavra-passe <input name="password" type="password" minlength="8" required></label>
+  <button class="botao">Criar conta</button>
+  <p class="meta">Já tens conta? <a href="{{ url_for('entrar') }}">Entra aqui</a>.</p>
+</form>
+{% endblock %}

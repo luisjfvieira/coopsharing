@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block titulo %}{{ bem.titulo }} · Rizoma Partilha{% endblock %}
+{% block conteudo %}
+<div class="detalhe">
+  <div>
+    {% if bem.foto_url %}<img class="foto-grande" src="{{ bem.foto_url }}" alt="">{% else %}<div class="sem-foto grande">{{ bem.titulo[:1] }}</div>{% endif %}
+  </div>
+  <div>
+    <span class="etiqueta">{{ bem.categoria }}</span>
+    <h1>{{ bem.titulo }}</h1>
+    <p class="preco">{{ bem.preco_dia_cents | euros }} <small>/ dia</small></p>
+    <p class="meta">Disponibilizado por {{ bem.proprietario }}{% if bem.localizacao %} · {{ bem.localizacao }}{% endif %}</p>
+    {% if not bem.ativo %}<p class="flash">Este bem está pausado e não aceita reservas.</p>{% endif %}
+    <p class="descricao">{{ bem.descricao }}</p>
+
+    <div class="reparticao">
+      <strong>Para onde vai o dinheiro</strong>
+      <div class="barra"><span style="width: {{ 100 - taxa_bp / 100 }}%"></span></div>
+      <p>{{ '%g' % (100 - taxa_bp / 100) }}% para {{ bem.proprietario }} · {{ '%g' % (taxa_bp / 100) }}% para a cooperativa</p>
+    </div>
+
+    {% if ocupado %}
+      <h3>Datas ocupadas</h3>
+      <ul class="ocupado">
+        {% for o in ocupado %}<li>{{ o.data_inicio }} → {{ o.data_fim }} <small>({{ ESTADOS[o.estado] | lower }})</small></li>{% endfor %}
+      </ul>
+    {% endif %}
+
+    {% if membro and membro.id == bem.proprietario_id %}
+      <a class="botao secundario" href="{{ url_for('editar_bem', bem_id=bem.id) }}">Editar</a>
+    {% elif membro and bem.ativo %}
+      <form class="caixa" method="post" action="{{ url_for('reservar', bem_id=bem.id) }}" id="form-reserva"
+            data-preco="{{ bem.preco_dia_cents }}" data-taxa="{{ taxa_bp }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <h3>Pedir para alugar</h3>
+        <div class="linha">
+          <label>De <input type="date" name="data_inicio" min="{{ hoje }}" required></label>
+          <label>Até <input type="date" name="data_fim" min="{{ hoje }}" required></label>
+        </div>
+        <label>Mensagem ao proprietário <textarea name="mensagem" rows="2" placeholder="Opcional"></textarea></label>
+        <p id="simulacao" class="meta"></p>
+        <button class="botao">Enviar pedido</button>
+      </form>
+      <script>
+        (function () {
+          const f = document.getElementById('form-reserva');
+          const out = document.getElementById('simulacao');
+          const preco = +f.dataset.preco, taxa = +f.dataset.taxa;
+          const eur = c => (c / 100).toLocaleString('pt-PT', {style: 'currency', currency: 'EUR'});
+          function atualizar() {
+            const a = f.data_inicio.value, b = f.data_fim.value;
+            if (!a || !b) { out.textContent = ''; return; }
+            const dias = Math.round((new Date(b) - new Date(a)) / 864e5) + 1;
+            if (dias < 1) { out.textContent = 'A data de fim tem de ser igual ou posterior à de início.'; return; }
+            const total = dias * preco, coop = Math.floor((total * taxa + 5000) / 10000);
+            out.textContent = `${dias} dia(s): ${eur(total)} — ${eur(total - coop)} para o proprietário, ${eur(coop)} para a cooperativa.`;
+          }
+          f.data_inicio.addEventListener('change', atualizar);
+          f.data_fim.addEventListener('change', atualizar);
+        })();
+      </script>
+    {% elif not membro %}
+      <a class="botao" href="{{ url_for('entrar', next=request.path) }}">Entrar para alugar</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

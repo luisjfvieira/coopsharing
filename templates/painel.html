@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% macro botao_acao(r, acao, texto, classe='') %}
+  <form method="post" action="{{ url_for('acao_reserva', reserva_id=r.id, acao=acao) }}" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="botao pequeno {{ classe }}">{{ texto }}</button>
+  </form>
+{% endmacro %}
+{% block conteudo %}
+<h1>Olá, {{ membro.nome }}</h1>
+<p class="saldo">Saldo da tua conta corrente: <strong class="{{ 'negativo' if saldo < 0 else '' }}">{{ saldo | euros }}</strong></p>
+
+<h2>Pedidos para os meus bens</h2>
+{% if recebidas %}
+<div class="tabela"><table>
+  <tr><th>#</th><th>Bem</th><th>Quem pede</th><th>Datas</th><th>Total</th><th>Para mim</th><th>Cooperativa</th><th>Estado</th><th></th></tr>
+  {% for r in recebidas %}
+  <tr>
+    <td>{{ r.id }}</td><td>{{ r.titulo }}</td><td>{{ r.locatario }}{% if r.mensagem %}<br><small>“{{ r.mensagem }}”</small>{% endif %}</td>
+    <td>{{ r.data_inicio }} → {{ r.data_fim }} ({{ r.dias }}d)</td>
+    <td>{{ r.total_cents | euros }}</td><td>{{ r.parte_proprietario_cents | euros }}</td>
+    <td>{{ r.parte_cooperativa_cents | euros }} <small>({{ '%g' % (r.taxa_bp / 100) }}%)</small></td>
+    <td><span class="estado {{ r.estado }}">{{ ESTADOS[r.estado] }}</span></td>
+    <td class="acoes">
+      {% if r.estado == 'pendente' %}{{ botao_acao(r, 'aceitar', 'Aceitar') }}{{ botao_acao(r, 'recusar', 'Recusar', 'secundario') }}{% endif %}
+      {% if r.estado == 'aceite' %}{{ botao_acao(r, 'concluir', 'Marcar como devolvido') }}{{ botao_acao(r, 'cancelar', 'Cancelar', 'secundario') }}{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="vazio">Ainda não recebeste pedidos.</p>{% endif %}
+
+<h2>Os meus pedidos de aluguer</h2>
+{% if feitas %}
+<div class="tabela"><table>
+  <tr><th>#</th><th>Bem</th><th>De</th><th>Datas</th><th>Total</th><th>Estado</th><th></th></tr>
+  {% for r in feitas %}
+  <tr>
+    <td>{{ r.id }}</td><td><a href="{{ url_for('ver_bem', bem_id=r.bem_id) }}">{{ r.titulo }}</a></td><td>{{ r.proprietario }}</td>
+    <td>{{ r.data_inicio }} → {{ r.data_fim }} ({{ r.dias }}d)</td><td>{{ r.total_cents | euros }}</td>
+    <td><span class="estado {{ r.estado }}">{{ ESTADOS[r.estado] }}</span></td>
+    <td class="acoes">{% if r.estado in ('pendente', 'aceite') %}{{ botao_acao(r, 'cancelar', 'Cancelar', 'secundario') }}{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="vazio">Ainda não pediste nada. <a href="{{ url_for('inicio') }}">Vê o que está disponível</a>.</p>{% endif %}
+
+<h2>Os meus bens</h2>
+{% if meus_bens %}
+<div class="tabela"><table>
+  <tr><th>Bem</th><th>Preço/dia</th><th>Para a cooperativa</th><th>Estado</th><th></th></tr>
+  {% for b in meus_bens %}
+  <tr>
+    <td><a href="{{ url_for('ver_bem', bem_id=b.id) }}">{{ b.titulo }}</a></td><td>{{ b.preco_dia_cents | euros }}</td>
+    <td>{{ '%g' % (b.taxa_bp / 100) }}%</td><td>{{ 'Ativo' if b.ativo else 'Pausado' }}</td>
+    <td><a href="{{ url_for('editar_bem', bem_id=b.id) }}">Editar</a></td>
+  </tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="vazio">Ainda não disponibilizaste nenhum bem. <a href="{{ url_for('novo_bem') }}">Começa aqui</a>.</p>{% endif %}
+
+<h2>Movimentos da conta corrente</h2>
+{% if movimentos %}
+<div class="tabela"><table>
+  <tr><th>Data</th><th>Descrição</th><th class="num">Valor</th></tr>
+  {% for m in movimentos %}
+  <tr><td>{{ m.criado_em[:10] }}</td><td>{{ m.descricao }}</td><td class="num {{ 'negativo' if m.valor_cents < 0 else 'positivo' }}">{{ m.valor_cents | euros }}</td></tr>
+  {% endfor %}
+</table></div>
+{% else %}<p class="vazio">Sem movimentos. Os valores são lançados quando um aluguer é marcado como devolvido.</p>{% endif %}
+{% endblock %}
