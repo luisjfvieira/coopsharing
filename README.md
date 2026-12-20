@@ -1,4 +1,4 @@
-# Rizoma Partilha
+# coopsharing — Rizoma Partilha
 
 Protótipo de uma plataforma de aluguer de bens entre cooperantes da Rizoma Cooperativa Integral, inspirada no Rnters.
 
@@ -50,10 +50,66 @@ pip install pytest
 python -m pytest
 ```
 
+## Publicar online
+
+O GitHub Pages só serve páginas estáticas, por isso não corre esta aplicação. Há três formas de a pôr online, consoante o objetivo:
+
+| Opção | Para quê | Dados guardados? | Custo |
+|---|---|---|---|
+| GitHub Codespaces | Experimentar ou mostrar numa reunião | Enquanto o codespace existir | Quota gratuita mensal |
+| Render | Link público para mostrar a outras pessoas | **Não**: volta aos dados de demonstração quando adormece | Grátis |
+| PythonAnywhere | Piloto com membros reais | **Sim** | Grátis (renovar a app 1 vez por mês) |
+
+### GitHub Codespaces (o mais rápido)
+
+1. Na página do repositório: botão verde **Code** → separador **Codespaces** → **Create codespace on main**.
+2. Espera 1–2 minutos. A plataforma arranca sozinha com os dados de demonstração e abre num separador novo.
+3. Para mostrar a outra pessoa: separador **Ports** → botão direito na porta 5000 → **Port visibility → Public**, e partilha o link.
+4. O codespace desliga-se quando fica parado. Para voltar, abre-o outra vez em **Code → Codespaces**.
+
+### Render (link público de demonstração)
+
+1. Cria conta em https://render.com e liga-a ao GitHub, dando acesso ao repositório `coopsharing`.
+2. **New → Blueprint** → escolhe `coopsharing`. O ficheiro `render.yaml` já tem tudo configurado.
+3. Ao fim de uns minutos tens um link `https://coopsharing-xxxx.onrender.com`.
+
+No plano gratuito, o serviço adormece ao fim de 15 minutos sem visitas e demora cerca de um minuto a acordar. Sempre que isso acontece, a base de dados volta ao estado de demonstração.
+
+### PythonAnywhere (dados permanentes)
+
+1. Cria uma conta gratuita ("Beginner") em https://www.pythonanywhere.com
+2. Põe o código lá. Como o repositório é privado, a forma mais simples é descarregar o zip do GitHub (**Code → Download ZIP**), carregá-lo no separador **Files** e, numa consola **Bash**, correr:
+   ```bash
+   unzip coopsharing-main.zip && mv coopsharing-main coopsharing
+   cd coopsharing && pip install --user -r requirements.txt && python seed.py
+   ```
+   (`seed.py` cria os dados de demonstração. Se quiseres começar vazio, salta este passo e cria a primeira conta de administração como explicado abaixo.)
+3. Separador **Web** → **Add a new web app** → **Manual configuration** → Python 3.12 (ou a mais recente).
+4. Na mesma página, abre o ficheiro **WSGI configuration file**, apaga o conteúdo e põe (troca `UTILIZADOR` e inventa uma chave longa e aleatória):
+   ```python
+   import os, sys
+   sys.path.insert(0, "/home/UTILIZADOR/coopsharing")
+   os.environ["SECRET_KEY"] = "uma-frase-longa-e-aleatoria-so-tua"
+   from wsgi import app as application
+   ```
+5. Carrega em **Reload**. A plataforma fica em `https://UTILIZADOR.pythonanywhere.com`.
+6. No plano gratuito, a app tem de ser renovada uma vez por mês com o botão **Run until 1 month from today** no separador Web.
+
+### Tornar uma conta administradora
+
+Depois de criares a tua conta na plataforma, numa consola na pasta do projeto:
+
+```bash
+python -c "import sqlite3; db=sqlite3.connect('rizoma_partilha.db'); db.execute(\"UPDATE membros SET is_admin=1 WHERE email='o-teu@email.pt'\"); db.commit()"
+```
+
 ## Estrutura
 
 ```
 app.py          aplicação Flask e regras de negócio
+wsgi.py         ponto de entrada para servidores (gunicorn, PythonAnywhere)
+render.yaml     configuração para o Render
+.devcontainer/  configuração para o GitHub Codespaces
 schema.sql      tabelas: membros, bens, reservas, movimentos, categorias
 seed.py         dados de demonstração
 templates/      páginas (Jinja)

@@ -33,27 +33,32 @@ BENS = [
 ]
 
 
+def popular(db):
+    """Insere os membros e bens de demonstração numa base de dados vazia."""
+    ids = {}
+    for nome, email, numero, admin in MEMBROS:
+        cur = db.execute(
+            "INSERT INTO membros (nome, email, password_hash, numero_cooperante, is_admin) VALUES (?, ?, ?, ?, ?)",
+            (nome, email, generate_password_hash(PASSWORD_DEMO), numero, admin),
+        )
+        ids[email] = cur.lastrowid
+    for email, titulo, cat, preco, taxa, local, desc in BENS:
+        db.execute(
+            "INSERT INTO bens (proprietario_id, titulo, descricao, categoria, preco_dia_cents, localizacao, taxa_bp) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (ids[email], titulo, desc, cat, preco * 100, local, taxa * 100),
+        )
+    db.commit()
+
+
 def main():
     db_path = Path(os.environ.get("DATABASE", BASE_DIR / "rizoma_partilha.db"))
     if db_path.exists():
         db_path.unlink()
+    os.environ.pop("SEED_DEMO", None)
     app = create_app({"DATABASE": str(db_path)})
     with app.app_context():
-        db = app.get_db()
-        ids = {}
-        for nome, email, numero, admin in MEMBROS:
-            cur = db.execute(
-                "INSERT INTO membros (nome, email, password_hash, numero_cooperante, is_admin) VALUES (?, ?, ?, ?, ?)",
-                (nome, email, generate_password_hash(PASSWORD_DEMO), numero, admin),
-            )
-            ids[email] = cur.lastrowid
-        for email, titulo, cat, preco, taxa, local, desc in BENS:
-            db.execute(
-                "INSERT INTO bens (proprietario_id, titulo, descricao, categoria, preco_dia_cents, localizacao, taxa_bp) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (ids[email], titulo, desc, cat, preco * 100, local, taxa * 100),
-            )
-        db.commit()
+        popular(app.get_db())
     print(f"Base de dados de demonstração criada em {db_path}")
     print(f"Contas: {', '.join(m[1] for m in MEMBROS)} — palavra-passe: {PASSWORD_DEMO}")
 

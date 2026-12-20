@@ -136,6 +136,9 @@ def create_app(config: dict | None = None) -> Flask:
     if config:
         app.config.update(config)
 
+    def config_tem(chave):
+        return bool(app.config.get(chave))
+
     app.jinja_env.filters["euros"] = euros
     app.jinja_env.globals["ESTADOS"] = ESTADOS
 
@@ -164,6 +167,13 @@ def create_app(config: dict | None = None) -> Flask:
 
     with app.app_context():
         init_db()
+        # Em alojamentos sem disco permanente (ex.: Render grátis), SEED_DEMO=1
+        # volta a criar os dados de demonstração sempre que a base de dados está vazia.
+        if os.environ.get("SEED_DEMO") == "1" and not config_tem("TESTING"):
+            db = get_db()
+            if db.execute("SELECT COUNT(*) FROM membros").fetchone()[0] == 0:
+                from seed import popular
+                popular(db)
 
     def categorias():
         return get_db().execute("SELECT * FROM categorias ORDER BY ordem, nome").fetchall()

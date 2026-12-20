@@ -1,0 +1,23 @@
+# Configuração para publicar no Render (https://render.com) com o plano gratuito.
+# No Render: New > Blueprint > escolher este repositório.
+#
+# Atenção: no plano gratuito o disco não é permanente. Sempre que o serviço
+# adormece (15 min sem visitas) ou é atualizado, a base de dados volta ao
+# estado de demonstração. Serve para mostrar a plataforma, não para uso real.
+services:
+  - type: web
+    name: coopsharing
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SEED_DEMO
+        value: "1"
+      - key: DATABASE
+        value: /tmp/coopsharing.db
+      - key: PYTHON_VERSION
+        value: "3.12.7"
